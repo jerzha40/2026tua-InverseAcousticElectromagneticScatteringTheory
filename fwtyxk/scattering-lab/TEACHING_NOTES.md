@@ -144,7 +144,7 @@ G_{reg}(t,t)=\frac{i}{4}-\frac{\log(k|\gamma'(t)|/2)+\gamma_E}{2\pi}.
 运行：
 
 ```powershell
-.\.venv\Scripts\python.exe examples\verify_circle.py
+.\.venv\Scripts\python.exe -m examples.verify_circle
 ```
 
 对于单位圆，可以独立写出解析级数：

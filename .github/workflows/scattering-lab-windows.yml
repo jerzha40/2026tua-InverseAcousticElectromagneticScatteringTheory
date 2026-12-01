@@ -1,0 +1,25 @@
+name: Scattering Lab BIE (Windows EXE)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'fwtyxk/scattering-lab/**'
+      - '.github/workflows/scattering-lab-windows.yml'
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build and verify numerical solver and desktop EXE
+        shell: pwsh
+        working-directory: fwtyxk/scattering-lab
+        run: .\build_windows.ps1
+      - name: Upload source and runnable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScatteringLab-BIE-Windows-x64
+          path: fwtyxk/scattering-lab/dist/ScatteringLab/
+          if-no-files-found: error

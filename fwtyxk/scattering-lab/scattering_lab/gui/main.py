@@ -449,7 +449,11 @@ class MainWindow(QMainWindow):
         # Matplotlib may lack Chinese glyphs on a teacher's Windows PC.
         # Keep Chinese in the Qt widgets; use portable math notation in plots.
         plot_labels = [
-            r'$\\mathrm{Re}(u^s)
+            'Re(scattered field)', 'Im(scattered field)', '|scattered field|',
+            'Re(total field)', 'Im(total field)', '|total field|',
+        ]
+        label = plot_labels[display]
+        self.fig.clear()
         ax = self.fig.add_subplot(111)
         X, Y = r['X'], r['Y']
         masked = np.ma.masked_invalid(arr)

@@ -67,8 +67,9 @@ class ComputeWorker(QObject):
             self.status.emit('计算二维散射波场…')
             X, Y, grid = grid_points(boundary, p.grid_n)
             us = scattered_at(solution, grid).reshape(X.shape)
-            ut = us + incident(X+1j*Y, p.k, p.angle_deg,
-                               amplitude=p.amplitude, phase=p.phase)
+            ui = incident(X+1j*Y, p.k, p.angle_deg,
+                          amplitude=p.amplitude, phase=p.phase)
+            ut = us + ui
             if p.observation_points is not None:
                 self.status.emit('计算导入观测点的复数波场…')
                 points = p.observation_points
@@ -80,7 +81,7 @@ class ComputeWorker(QObject):
                 points, obs_us, obs_ut = grid, us.ravel(), ut.ravel()
             self.done.emit({
                 'solution': solution,
-                'X': X, 'Y': Y, 'us': us, 'ut': ut,
+                'X': X, 'Y': Y, 'us': us, 'ut': ut, 'ui': ui,
                 'points': points, 'obs_us': obs_us, 'obs_ut': obs_ut,
                 'seconds': perf_counter()-tic,
                 'imported': p.observation_points is not None,
@@ -185,8 +186,10 @@ class MainWindow(QMainWindow):
         self.grid_n.setValue(121)
         form.addRow('波数 k', self.k)
         form.addRow('入射方向 α', self.angle)
+        self.n.setToolTip('边界积分方程的离散节点数 N；决定矩阵规模和求解精度。')
+        self.grid_n.setToolTip('每轴 M 个观测采样点，共 M×M 点；不改变边界积分矩阵。')
         form.addRow('边界节点 N', self.n)
-        form.addRow('每轴绘图点数', self.grid_n)
+        form.addRow('每轴波场采样点 M', self.grid_n)
         advanced = QPushButton('高级参数：幅值 / 相位 / η')
         advanced.clicked.connect(self.open_settings)
         form.addRow(advanced)
@@ -221,7 +224,8 @@ class MainWindow(QMainWindow):
         v.addWidget(self.run_button)
         self.quantity = QComboBox()
         self.quantity.addItems(['散射场 · 实部', '散射场 · 虚部', '散射场 · 模',
-                                '总场 · 实部', '总场 · 虚部', '总场 · 模'])
+                                '总场 · 实部', '总场 · 虚部', '总场 · 模',
+                                '入射场 · 实部', '入射场 · 虚部', '入射场 · 模'])
         self.quantity.currentIndexChanged.connect(self.redraw)
         v.addWidget(QLabel('显示的物理量'))
         v.addWidget(self.quantity)
@@ -443,13 +447,14 @@ class MainWindow(QMainWindow):
             return
         r = self.result
         display = self.quantity.currentIndex()
-        val = r['us'] if display < 3 else r['ut']
+        val = r[('us', 'ut', 'ui')[display // 3]]
         kind = display % 3
         arr = (np.real(val), np.imag(val), np.abs(val))[kind]
         # ASCII plot labels avoid missing CJK glyphs in Matplotlib.
         plot_labels = [
             'Re(scattered field)', 'Im(scattered field)', '|scattered field|',
             'Re(total field)', 'Im(total field)', '|total field|',
+            'Re(incident field)', 'Im(incident field)', '|incident field|',
         ]
         label = plot_labels[display]
         self.fig.clear()
@@ -458,7 +463,7 @@ class MainWindow(QMainWindow):
         masked = np.ma.masked_invalid(arr)
         cmap = 'viridis' if kind == 2 else 'RdBu_r'
         if kind != 2:
-            bound = np.nanmax(np.abs(arr))
+            bound = max(float(np.nanmax(np.abs(arr))), 1e-15)
             im = ax.imshow(masked, cmap=cmap, origin='lower',
                            extent=[X.min(), X.max(), Y.min(), Y.max()],
                            vmin=-bound, vmax=bound, interpolation='nearest')
@@ -468,9 +473,14 @@ class MainWindow(QMainWindow):
                            interpolation='nearest')
         self.fig.colorbar(im, ax=ax, shrink=0.82, label=label)
         z = r['solution'].boundary.z
-        ax.fill(z.real, z.imag, color='#243345', zorder=5)
+        # The incident plane wave is defined even inside the obstacle.
+        # Show only its outline in incident mode; mask the interior otherwise.
+        if display < 6:
+            ax.fill(z.real, z.imag, color='#243345', zorder=5)
         ax.plot(np.r_[z.real, z.real[0]], np.r_[z.imag, z.imag[0]],
-                color='white', linewidth=1.4, zorder=6)
+                color='white' if display < 6 else '#243345',
+                linestyle='-' if display < 6 else '--',
+                linewidth=1.4, zorder=6)
         if r['imported'] and len(r['points']) <= 150:
             ax.scatter(r['points'][:, 0], r['points'][:, 1], s=6, c='#222222',
                        alpha=.65, zorder=7, label='Observation points')

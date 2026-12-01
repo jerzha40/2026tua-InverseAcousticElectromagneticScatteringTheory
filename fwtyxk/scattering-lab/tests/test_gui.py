@@ -3,6 +3,7 @@ import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import pytest
+import numpy as np
 qt = pytest.importorskip('PySide6')
 from PySide6.QtWidgets import QApplication
 from scattering_lab.gui.main import MainWindow, ComputeParams, ComputeWorker
@@ -27,8 +28,24 @@ def test_gui_controls_and_solver_pipeline():
     window.on_compute_done(seen[0])
     assert window.export_mat_button.isEnabled()
     assert window.table.rowCount() == 150
-    window.quantity.setCurrentIndex(5)
-    window.redraw()
+    r = seen[0]
+    assert window.quantity.count() == 9
+    expected_ui = np.exp(1j * p.k * (
+        r['X'] * np.cos(np.deg2rad(p.angle_deg)) +
+        r['Y'] * np.sin(np.deg2rad(p.angle_deg))))
+    np.testing.assert_allclose(r['ui'], expected_ui)
+    np.testing.assert_allclose(r['ut'], r['us'] + r['ui'], equal_nan=True)
+    for index in range(9):
+        window.quantity.setCurrentIndex(index)
+        window.redraw()
+        window.canvas.draw()
+        field = r[('us', 'ut', 'ui')[index // 3]]
+        expected = (np.real(field), np.imag(field), np.abs(field))[index % 3]
+        image = window.fig.axes[0].images[0].get_array()
+        np.testing.assert_allclose(np.ma.filled(image, np.nan),
+                                   expected, equal_nan=True)
+        assert len(window.fig.axes[0].patches) == (0 if index >= 6 else 1)
+    assert window.result is r  # switching plots does not recompute the solution
     window.k.setValue(4.0)
     assert window.result is None  # stale results cannot be exported
     assert not window.export_mat_button.isEnabled()

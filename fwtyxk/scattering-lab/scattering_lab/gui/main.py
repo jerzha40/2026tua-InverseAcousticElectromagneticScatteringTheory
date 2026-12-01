@@ -290,7 +290,7 @@ class MainWindow(QMainWindow):
         tt = np.linspace(0, 2*np.pi, 300)
         ax.fill(np.cos(tt), np.sin(tt), color='#243c52')
         ax.plot(np.cos(tt), np.sin(tt), color='#3976a8', lw=2)
-        ax.set_title('二维声软障碍散射 · 点击「开始计算」')
+        ax.set_title('Sound-soft scattering: click Run')
         ax.set_xlabel('x')
         ax.set_ylabel('y')
         ax.set_aspect('equal')
@@ -336,7 +336,7 @@ class MainWindow(QMainWindow):
             ax.set_aspect('equal')
             ax.set_xlabel('x')
             ax.set_ylabel('y')
-            ax.set_title('障碍物边界预览（尚未计算波场）')
+            ax.set_title('Obstacle boundary (preview)')
             ax.grid(alpha=.2)
             self.canvas.draw_idle()
             self.status_label.setText('状态：边界预览完成，请点击开始计算')
@@ -446,7 +446,565 @@ class MainWindow(QMainWindow):
         val = r['us'] if display < 3 else r['ut']
         kind = display % 3
         arr = (np.real(val), np.imag(val), np.abs(val))[kind]
-        label = self.quantity.currentText()
+        # Matplotlib may lack Chinese glyphs on a teacher's Windows PC.
+        # Keep Chinese in the Qt widgets; use portable math notation in plots.
+        plot_labels = [
+            r'$\\mathrm{Re}(u^s)
+        ax = self.fig.add_subplot(111)
+        X, Y = r['X'], r['Y']
+        masked = np.ma.masked_invalid(arr)
+        cmap = 'viridis' if kind == 2 else 'RdBu_r'
+        if kind != 2:
+            bound = np.nanmax(np.abs(arr))
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           vmin=-bound, vmax=bound, interpolation='nearest')
+        else:
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           interpolation='nearest')
+        self.fig.colorbar(im, ax=ax, shrink=0.82, label=label)
+        z = r['solution'].boundary.z
+        ax.fill(z.real, z.imag, color='#243345', zorder=5)
+        ax.plot(np.r_[z.real, z.real[0]], np.r_[z.imag, z.imag[0]],
+                color='white', linewidth=1.4, zorder=6)
+        if r['imported'] and len(r['points']) <= 150:
+            ax.scatter(r['points'][:, 0], r['points'][:, 1], s=6, c='#222222',
+                       alpha=.65, zorder=7, label='Observation points')
+        ax.set_title(f'{label}   (k={r["params"].k:g}, $\\alpha$={r["params"].angle_deg:g}°)')
+        ax.set_xlabel('x')
+        ax.set_ylabel('y')
+        ax.set_aspect('equal')
+        self.canvas.draw_idle()
+
+    def refresh_table(self):
+        if self.result is None:
+            return
+        p, us = self.result['points'], self.result['obs_us']
+        count = min(len(p), 150)
+        self.table.setRowCount(count)
+        for i in range(count):
+            values = [p[i, 0], p[i, 1], us[i].real, us[i].imag, abs(us[i])]
+            for j, v in enumerate(values):
+                item = QTableWidgetItem(f'{v:.6g}')
+                item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                self.table.setItem(i, j, item)
+
+    def export_mat(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '导出复数波场数据',
+                                              'scattering_result.mat', 'MAT (*.mat)')
+        if not path:
+            return
+        if not path.lower().endswith('.mat'):
+            path += '.mat'
+        try:
+            r = self.result
+            save_results(path, r['points'], r['obs_us'], r['obs_ut'],
+                         k=r['params'].k, angle_deg=r['params'].angle_deg)
+            self.status_label.setText(f'状态：已保存数据 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '导出失败', str(e))
+
+    def export_png(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '保存当前图像',
+                                              'scattering_field.png', 'PNG (*.png)')
+        if not path:
+            return
+        if not path.lower().endswith('.png'):
+            path += '.png'
+        try:
+            self.fig.savefig(path, dpi=220, facecolor='white')
+            self.status_label.setText(f'状态：已保存图像 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '图片保存失败', str(e))
+
+    def closeEvent(self, event):
+        if self.thread is not None:
+            QMessageBox.information(self, '计算尚未结束', '请先完成当前计算再关闭程序。')
+            event.ignore()
+        else:
+            event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName('Scattering Lab')
+    app.setStyle('Fusion')
+    w = MainWindow()
+    w.show()
+    return app.exec()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+, r'$\\mathrm{Im}(u^s)
+        ax = self.fig.add_subplot(111)
+        X, Y = r['X'], r['Y']
+        masked = np.ma.masked_invalid(arr)
+        cmap = 'viridis' if kind == 2 else 'RdBu_r'
+        if kind != 2:
+            bound = np.nanmax(np.abs(arr))
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           vmin=-bound, vmax=bound, interpolation='nearest')
+        else:
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           interpolation='nearest')
+        self.fig.colorbar(im, ax=ax, shrink=0.82, label=label)
+        z = r['solution'].boundary.z
+        ax.fill(z.real, z.imag, color='#243345', zorder=5)
+        ax.plot(np.r_[z.real, z.real[0]], np.r_[z.imag, z.imag[0]],
+                color='white', linewidth=1.4, zorder=6)
+        if r['imported'] and len(r['points']) <= 150:
+            ax.scatter(r['points'][:, 0], r['points'][:, 1], s=6, c='#222222',
+                       alpha=.65, zorder=7, label='观测点')
+        ax.set_title(f'{label}   (k={r["params"].k:g}, α={r["params"].angle_deg:g}°)')
+        ax.set_xlabel('x')
+        ax.set_ylabel('y')
+        ax.set_aspect('equal')
+        self.canvas.draw_idle()
+
+    def refresh_table(self):
+        if self.result is None:
+            return
+        p, us = self.result['points'], self.result['obs_us']
+        count = min(len(p), 150)
+        self.table.setRowCount(count)
+        for i in range(count):
+            values = [p[i, 0], p[i, 1], us[i].real, us[i].imag, abs(us[i])]
+            for j, v in enumerate(values):
+                item = QTableWidgetItem(f'{v:.6g}')
+                item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                self.table.setItem(i, j, item)
+
+    def export_mat(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '导出复数波场数据',
+                                              'scattering_result.mat', 'MAT (*.mat)')
+        if not path:
+            return
+        if not path.lower().endswith('.mat'):
+            path += '.mat'
+        try:
+            r = self.result
+            save_results(path, r['points'], r['obs_us'], r['obs_ut'],
+                         k=r['params'].k, angle_deg=r['params'].angle_deg)
+            self.status_label.setText(f'状态：已保存数据 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '导出失败', str(e))
+
+    def export_png(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '保存当前图像',
+                                              'scattering_field.png', 'PNG (*.png)')
+        if not path:
+            return
+        if not path.lower().endswith('.png'):
+            path += '.png'
+        try:
+            self.fig.savefig(path, dpi=220, facecolor='white')
+            self.status_label.setText(f'状态：已保存图像 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '图片保存失败', str(e))
+
+    def closeEvent(self, event):
+        if self.thread is not None:
+            QMessageBox.information(self, '计算尚未结束', '请先完成当前计算再关闭程序。')
+            event.ignore()
+        else:
+            event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName('Scattering Lab')
+    app.setStyle('Fusion')
+    w = MainWindow()
+    w.show()
+    return app.exec()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+, r'$|u^s|
+        ax = self.fig.add_subplot(111)
+        X, Y = r['X'], r['Y']
+        masked = np.ma.masked_invalid(arr)
+        cmap = 'viridis' if kind == 2 else 'RdBu_r'
+        if kind != 2:
+            bound = np.nanmax(np.abs(arr))
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           vmin=-bound, vmax=bound, interpolation='nearest')
+        else:
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           interpolation='nearest')
+        self.fig.colorbar(im, ax=ax, shrink=0.82, label=label)
+        z = r['solution'].boundary.z
+        ax.fill(z.real, z.imag, color='#243345', zorder=5)
+        ax.plot(np.r_[z.real, z.real[0]], np.r_[z.imag, z.imag[0]],
+                color='white', linewidth=1.4, zorder=6)
+        if r['imported'] and len(r['points']) <= 150:
+            ax.scatter(r['points'][:, 0], r['points'][:, 1], s=6, c='#222222',
+                       alpha=.65, zorder=7, label='观测点')
+        ax.set_title(f'{label}   (k={r["params"].k:g}, α={r["params"].angle_deg:g}°)')
+        ax.set_xlabel('x')
+        ax.set_ylabel('y')
+        ax.set_aspect('equal')
+        self.canvas.draw_idle()
+
+    def refresh_table(self):
+        if self.result is None:
+            return
+        p, us = self.result['points'], self.result['obs_us']
+        count = min(len(p), 150)
+        self.table.setRowCount(count)
+        for i in range(count):
+            values = [p[i, 0], p[i, 1], us[i].real, us[i].imag, abs(us[i])]
+            for j, v in enumerate(values):
+                item = QTableWidgetItem(f'{v:.6g}')
+                item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                self.table.setItem(i, j, item)
+
+    def export_mat(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '导出复数波场数据',
+                                              'scattering_result.mat', 'MAT (*.mat)')
+        if not path:
+            return
+        if not path.lower().endswith('.mat'):
+            path += '.mat'
+        try:
+            r = self.result
+            save_results(path, r['points'], r['obs_us'], r['obs_ut'],
+                         k=r['params'].k, angle_deg=r['params'].angle_deg)
+            self.status_label.setText(f'状态：已保存数据 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '导出失败', str(e))
+
+    def export_png(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '保存当前图像',
+                                              'scattering_field.png', 'PNG (*.png)')
+        if not path:
+            return
+        if not path.lower().endswith('.png'):
+            path += '.png'
+        try:
+            self.fig.savefig(path, dpi=220, facecolor='white')
+            self.status_label.setText(f'状态：已保存图像 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '图片保存失败', str(e))
+
+    def closeEvent(self, event):
+        if self.thread is not None:
+            QMessageBox.information(self, '计算尚未结束', '请先完成当前计算再关闭程序。')
+            event.ignore()
+        else:
+            event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName('Scattering Lab')
+    app.setStyle('Fusion')
+    w = MainWindow()
+    w.show()
+    return app.exec()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+,
+            r'$\\mathrm{Re}(u^{tot})
+        ax = self.fig.add_subplot(111)
+        X, Y = r['X'], r['Y']
+        masked = np.ma.masked_invalid(arr)
+        cmap = 'viridis' if kind == 2 else 'RdBu_r'
+        if kind != 2:
+            bound = np.nanmax(np.abs(arr))
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           vmin=-bound, vmax=bound, interpolation='nearest')
+        else:
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           interpolation='nearest')
+        self.fig.colorbar(im, ax=ax, shrink=0.82, label=label)
+        z = r['solution'].boundary.z
+        ax.fill(z.real, z.imag, color='#243345', zorder=5)
+        ax.plot(np.r_[z.real, z.real[0]], np.r_[z.imag, z.imag[0]],
+                color='white', linewidth=1.4, zorder=6)
+        if r['imported'] and len(r['points']) <= 150:
+            ax.scatter(r['points'][:, 0], r['points'][:, 1], s=6, c='#222222',
+                       alpha=.65, zorder=7, label='观测点')
+        ax.set_title(f'{label}   (k={r["params"].k:g}, α={r["params"].angle_deg:g}°)')
+        ax.set_xlabel('x')
+        ax.set_ylabel('y')
+        ax.set_aspect('equal')
+        self.canvas.draw_idle()
+
+    def refresh_table(self):
+        if self.result is None:
+            return
+        p, us = self.result['points'], self.result['obs_us']
+        count = min(len(p), 150)
+        self.table.setRowCount(count)
+        for i in range(count):
+            values = [p[i, 0], p[i, 1], us[i].real, us[i].imag, abs(us[i])]
+            for j, v in enumerate(values):
+                item = QTableWidgetItem(f'{v:.6g}')
+                item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                self.table.setItem(i, j, item)
+
+    def export_mat(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '导出复数波场数据',
+                                              'scattering_result.mat', 'MAT (*.mat)')
+        if not path:
+            return
+        if not path.lower().endswith('.mat'):
+            path += '.mat'
+        try:
+            r = self.result
+            save_results(path, r['points'], r['obs_us'], r['obs_ut'],
+                         k=r['params'].k, angle_deg=r['params'].angle_deg)
+            self.status_label.setText(f'状态：已保存数据 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '导出失败', str(e))
+
+    def export_png(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '保存当前图像',
+                                              'scattering_field.png', 'PNG (*.png)')
+        if not path:
+            return
+        if not path.lower().endswith('.png'):
+            path += '.png'
+        try:
+            self.fig.savefig(path, dpi=220, facecolor='white')
+            self.status_label.setText(f'状态：已保存图像 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '图片保存失败', str(e))
+
+    def closeEvent(self, event):
+        if self.thread is not None:
+            QMessageBox.information(self, '计算尚未结束', '请先完成当前计算再关闭程序。')
+            event.ignore()
+        else:
+            event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName('Scattering Lab')
+    app.setStyle('Fusion')
+    w = MainWindow()
+    w.show()
+    return app.exec()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+, r'$\\mathrm{Im}(u^{tot})
+        ax = self.fig.add_subplot(111)
+        X, Y = r['X'], r['Y']
+        masked = np.ma.masked_invalid(arr)
+        cmap = 'viridis' if kind == 2 else 'RdBu_r'
+        if kind != 2:
+            bound = np.nanmax(np.abs(arr))
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           vmin=-bound, vmax=bound, interpolation='nearest')
+        else:
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           interpolation='nearest')
+        self.fig.colorbar(im, ax=ax, shrink=0.82, label=label)
+        z = r['solution'].boundary.z
+        ax.fill(z.real, z.imag, color='#243345', zorder=5)
+        ax.plot(np.r_[z.real, z.real[0]], np.r_[z.imag, z.imag[0]],
+                color='white', linewidth=1.4, zorder=6)
+        if r['imported'] and len(r['points']) <= 150:
+            ax.scatter(r['points'][:, 0], r['points'][:, 1], s=6, c='#222222',
+                       alpha=.65, zorder=7, label='观测点')
+        ax.set_title(f'{label}   (k={r["params"].k:g}, α={r["params"].angle_deg:g}°)')
+        ax.set_xlabel('x')
+        ax.set_ylabel('y')
+        ax.set_aspect('equal')
+        self.canvas.draw_idle()
+
+    def refresh_table(self):
+        if self.result is None:
+            return
+        p, us = self.result['points'], self.result['obs_us']
+        count = min(len(p), 150)
+        self.table.setRowCount(count)
+        for i in range(count):
+            values = [p[i, 0], p[i, 1], us[i].real, us[i].imag, abs(us[i])]
+            for j, v in enumerate(values):
+                item = QTableWidgetItem(f'{v:.6g}')
+                item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                self.table.setItem(i, j, item)
+
+    def export_mat(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '导出复数波场数据',
+                                              'scattering_result.mat', 'MAT (*.mat)')
+        if not path:
+            return
+        if not path.lower().endswith('.mat'):
+            path += '.mat'
+        try:
+            r = self.result
+            save_results(path, r['points'], r['obs_us'], r['obs_ut'],
+                         k=r['params'].k, angle_deg=r['params'].angle_deg)
+            self.status_label.setText(f'状态：已保存数据 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '导出失败', str(e))
+
+    def export_png(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '保存当前图像',
+                                              'scattering_field.png', 'PNG (*.png)')
+        if not path:
+            return
+        if not path.lower().endswith('.png'):
+            path += '.png'
+        try:
+            self.fig.savefig(path, dpi=220, facecolor='white')
+            self.status_label.setText(f'状态：已保存图像 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '图片保存失败', str(e))
+
+    def closeEvent(self, event):
+        if self.thread is not None:
+            QMessageBox.information(self, '计算尚未结束', '请先完成当前计算再关闭程序。')
+            event.ignore()
+        else:
+            event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName('Scattering Lab')
+    app.setStyle('Fusion')
+    w = MainWindow()
+    w.show()
+    return app.exec()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+, r'$|u^{tot}|
+        ax = self.fig.add_subplot(111)
+        X, Y = r['X'], r['Y']
+        masked = np.ma.masked_invalid(arr)
+        cmap = 'viridis' if kind == 2 else 'RdBu_r'
+        if kind != 2:
+            bound = np.nanmax(np.abs(arr))
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           vmin=-bound, vmax=bound, interpolation='nearest')
+        else:
+            im = ax.imshow(masked, cmap=cmap, origin='lower',
+                           extent=[X.min(), X.max(), Y.min(), Y.max()],
+                           interpolation='nearest')
+        self.fig.colorbar(im, ax=ax, shrink=0.82, label=label)
+        z = r['solution'].boundary.z
+        ax.fill(z.real, z.imag, color='#243345', zorder=5)
+        ax.plot(np.r_[z.real, z.real[0]], np.r_[z.imag, z.imag[0]],
+                color='white', linewidth=1.4, zorder=6)
+        if r['imported'] and len(r['points']) <= 150:
+            ax.scatter(r['points'][:, 0], r['points'][:, 1], s=6, c='#222222',
+                       alpha=.65, zorder=7, label='观测点')
+        ax.set_title(f'{label}   (k={r["params"].k:g}, α={r["params"].angle_deg:g}°)')
+        ax.set_xlabel('x')
+        ax.set_ylabel('y')
+        ax.set_aspect('equal')
+        self.canvas.draw_idle()
+
+    def refresh_table(self):
+        if self.result is None:
+            return
+        p, us = self.result['points'], self.result['obs_us']
+        count = min(len(p), 150)
+        self.table.setRowCount(count)
+        for i in range(count):
+            values = [p[i, 0], p[i, 1], us[i].real, us[i].imag, abs(us[i])]
+            for j, v in enumerate(values):
+                item = QTableWidgetItem(f'{v:.6g}')
+                item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                self.table.setItem(i, j, item)
+
+    def export_mat(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '导出复数波场数据',
+                                              'scattering_result.mat', 'MAT (*.mat)')
+        if not path:
+            return
+        if not path.lower().endswith('.mat'):
+            path += '.mat'
+        try:
+            r = self.result
+            save_results(path, r['points'], r['obs_us'], r['obs_ut'],
+                         k=r['params'].k, angle_deg=r['params'].angle_deg)
+            self.status_label.setText(f'状态：已保存数据 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '导出失败', str(e))
+
+    def export_png(self):
+        if self.result is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, '保存当前图像',
+                                              'scattering_field.png', 'PNG (*.png)')
+        if not path:
+            return
+        if not path.lower().endswith('.png'):
+            path += '.png'
+        try:
+            self.fig.savefig(path, dpi=220, facecolor='white')
+            self.status_label.setText(f'状态：已保存图像 {Path(path).name}')
+        except Exception as e:
+            QMessageBox.warning(self, '图片保存失败', str(e))
+
+    def closeEvent(self, event):
+        if self.thread is not None:
+            QMessageBox.information(self, '计算尚未结束', '请先完成当前计算再关闭程序。')
+            event.ignore()
+        else:
+            event.accept()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName('Scattering Lab')
+    app.setStyle('Fusion')
+    w = MainWindow()
+    w.show()
+    return app.exec()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+,
+        ]
+        label = plot_labels[display]
         self.fig.clear()
         ax = self.fig.add_subplot(111)
         X, Y = r['X'], r['Y']

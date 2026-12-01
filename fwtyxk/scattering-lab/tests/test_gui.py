@@ -29,7 +29,7 @@ def test_gui_controls_and_solver_pipeline():
     assert window.table.rowCount() == 150
     window.quantity.setCurrentIndex(5)
     window.redraw()
-    window.k.setValue(3.0)
+    window.k.setValue(4.0)
     assert window.result is None  # stale results cannot be exported
     assert not window.export_mat_button.isEnabled()
     window.close()

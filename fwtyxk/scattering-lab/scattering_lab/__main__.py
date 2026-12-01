@@ -26,8 +26,26 @@ def bundle_self_test() -> int:
     return 0
 
 
+def bundle_gui_self_test() -> int:
+    """Instantiate the real Qt window inside a frozen executable, without displaying it."""
+    import os
+    os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+    from PySide6.QtWidgets import QApplication
+    from scattering_lab.gui.main import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    valid = ('边界积分方程' in window.windowTitle() and
+             window.run_button.isEnabled() and
+             not window.export_mat_button.isEnabled())
+    window.close()
+    return 0 if valid else 4
+
+
 if __name__ == '__main__':
     if '--self-test' in sys.argv:
         raise SystemExit(bundle_self_test())
+    if '--gui-self-test' in sys.argv:
+        raise SystemExit(bundle_gui_self_test())
     from scattering_lab.gui.main import main
     raise SystemExit(main())

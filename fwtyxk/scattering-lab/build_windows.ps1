@@ -22,6 +22,8 @@ if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed' }
 $exe = Join-Path $PSScriptRoot 'dist\ScatteringLab\ScatteringLab.exe'
 $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw ('Packaged EXE self-test failed: ' + $p.ExitCode) }
+$guiTest = Start-Process -FilePath $exe -ArgumentList '--gui-self-test' -Wait -PassThru
+if ($guiTest.ExitCode -ne 0) { throw ('Packaged EXE Qt GUI self-test failed: ' + $guiTest.ExitCode) }
 & $python examples\create_points.py
 if ($LASTEXITCODE -ne 0) { throw 'sample point data creation failed' }
 New-Item -ItemType Directory -Force -Path '.\dist\ScatteringLab\examples' | Out-Null

@@ -119,3 +119,34 @@ def test_sampled_polygon_validation():
     for points in invalid:
         with pytest.raises(ValueError):
             _ensure_simple_polygon(np.array(points, dtype=complex))
+
+
+def test_kress_fft_matches_explicit_formula():
+    for n in (2, 4, 6, 32, 48, 96, 128, 512):
+        m = n // 2
+        j = np.arange(n)
+        ell = np.arange(1, m)
+        expected = -(2 * np.pi / m) * np.sum(
+            np.cos(2 * np.pi * np.outer(j, ell) / n) / ell[None, :],
+            axis=1,
+        ) - (np.pi / m**2) * np.cos(np.pi * j)
+        np.testing.assert_allclose(kress_log_weights(n), expected, atol=2e-14, rtol=0)
+
+
+def test_kress_fourier_multipliers():
+    for n in (32, 48, 128):
+        modes = np.fft.fftfreq(n, d=1 / n)
+        expected = np.zeros(n)
+        mask = modes != 0
+        expected[mask] = -2 * np.pi / np.abs(modes[mask])
+        np.testing.assert_allclose(
+            np.fft.fft(kress_log_weights(n)), expected, atol=2e-14, rtol=0
+        )
+
+
+def test_kress_rejects_invalid_size():
+    import pytest
+
+    for n in (-2, 0, 1, 3):
+        with pytest.raises(ValueError):
+            kress_log_weights(n)

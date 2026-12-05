@@ -56,19 +56,20 @@ def incident(
 
 
 def kress_log_weights(n: int) -> np.ndarray:
-    """N=2m weights R_j for log(4sin²((t-t_j)/2)) integration.
+    """Periodic Kress weights via inverse FFT of the log-kernel multipliers.
+
+    For N=2m, this equals
     R_j = -(2pi/m) sum_{l=1}^{m-1} cos(l*j*2pi/N)/l
           -(pi/m²)cos(m*j*2pi/N).
+    The single Nyquist mode is counted once. O(N log N) time, O(N) space.
     """
-    if n % 2:
-        raise ValueError("Kress weights require even N")
-    m = n // 2
-    j = np.arange(n)
-    ell = np.arange(1, m)
-    weights = -(2 * np.pi / m) * np.sum(
-        np.cos(2 * np.pi * np.outer(j, ell) / n) / ell[None, :], axis=1
-    ) - (np.pi / m**2) * np.cos(np.pi * j)
-    return weights
+    if n < 2 or n % 2:
+        raise ValueError("Kress weights require positive even N")
+    modes = np.fft.fftfreq(n, d=1 / n)
+    eigenvalues = np.zeros(n)
+    mask = modes != 0
+    eigenvalues[mask] = -2 * np.pi / np.abs(modes[mask])
+    return np.fft.ifft(eigenvalues).real
 
 
 def assemble_operators(boundary: Boundary, k: float) -> tuple[np.ndarray, np.ndarray]:

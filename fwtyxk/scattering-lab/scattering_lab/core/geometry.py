@@ -96,7 +96,7 @@ def load_boundary_function(filename: str):
     spec.loader.exec_module(module)
     func = getattr(module, "boundary", None)
     if not callable(func):
-        raise ValueError("文件必须定义函数 boundary(t)，返回 (x, y)。")
+        raise TypeError("文件必须定义函数 boundary(t)，返回 (x, y)。")
     return func
 
 

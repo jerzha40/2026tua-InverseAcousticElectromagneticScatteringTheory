@@ -15,7 +15,7 @@ if ($LASTEXITCODE -ne 0) { throw 'dependency installation failed' }
 if ($LASTEXITCODE -ne 0) { throw 'core tests failed' }
 & $python -m PyInstaller --noconfirm --clean --onedir --windowed `
     --name ScatteringLab --paths . `
-    --collect-all scipy --collect-data matplotlib `
+    --collect-all scipy --collect-data matplotlib --collect-all shapely `
     scattering_lab\__main__.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed' }
 # Test the frozen executable (including NumPy/SciPy native binaries) without opening Qt.

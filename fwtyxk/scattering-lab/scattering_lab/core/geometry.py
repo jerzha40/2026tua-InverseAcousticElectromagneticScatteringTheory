@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from shapely.geometry import Polygon
 
 
 @dataclass(frozen=True)
@@ -28,33 +29,12 @@ def ellipse(t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _ensure_simple_polygon(z: np.ndarray) -> None:
-    """Reject self intersections of non-adjacent sampled polygon edges.
-
-    This is a geometric input guard, not a proof of smoothness between nodes.
-    Vectorized O(N²) test is acceptable for the N<=512 teaching app.
-    """
-    x, y = z.real, z.imag
-    ax, ay = x[:, None], y[:, None]
-    bx, by = np.roll(x, -1)[:, None], np.roll(y, -1)[:, None]
-    cx, cy = x[None, :], y[None, :]
-    dx, dy = np.roll(x, -1)[None, :], np.roll(y, -1)[None, :]
-
-    def cross(px, py, qx, qy):
-        return px * qy - py * qx
-
-    abx, aby = bx - ax, by - ay
-    cdx, cdy = dx - cx, dy - cy
-    t1 = cross(abx, aby, cx - ax, cy - ay)
-    t2 = cross(abx, aby, dx - ax, dy - ay)
-    t3 = cross(cdx, cdy, ax - cx, ay - cy)
-    t4 = cross(cdx, cdy, bx - cx, by - cy)
-    crossing = (t1 * t2 < -1e-14) & (t3 * t4 < -1e-14)
-    i = np.arange(len(z))
-    adjacent = (np.abs(i[:, None] - i[None, :]) <= 1) | (
-        np.abs(i[:, None] - i[None, :]) == len(z) - 1
-    )
-    if np.any(crossing & ~adjacent):
-        raise ValueError("障碍物边界出现自交；请使用简单闭合曲线。")
+    """Validate the sampled polygon, not the continuous curve."""
+    if np.any(z == np.roll(z, -1)):
+        raise ValueError("障碍物边界出现重复相邻节点。")
+    polygon = Polygon(np.column_stack((z.real, z.imag)))
+    if not polygon.is_valid:
+        raise ValueError("障碍物边界出现自交或其他无效几何；请使用简单闭合曲线。")
 
 
 def sample_boundary(func, n: int) -> Boundary:

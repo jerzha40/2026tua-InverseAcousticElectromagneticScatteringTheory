@@ -99,3 +99,23 @@ def test_examples_custom_boundary_file():
     b = sample_boundary(func, 64)
     assert len(b.z) == 64
     assert np.isfinite(b.speed).all()
+
+def test_sampled_polygon_validation():
+    import pytest
+    from scattering_lab.core.geometry import _ensure_simple_polygon
+
+    valid = [
+        [0, 2, 2+2j, 2j],  # square
+        [0, 3, 3+3j, 1+1j, 3j],  # concave but simple
+    ]
+    invalid = [
+        [0, 2+2j, 2j, 2],  # crossing
+        [0, 2, 2+2j, 1+1j, 2j, 1+1j],  # self-touch
+        [0, 3, 1, 1+2j, 2j],  # overlapping adjacent edges
+        [0, 2, 2, 2+2j, 2j],  # zero-length edge
+    ]
+    for points in valid:
+        _ensure_simple_polygon(np.array(points, dtype=complex))
+    for points in invalid:
+        with pytest.raises(ValueError):
+            _ensure_simple_polygon(np.array(points, dtype=complex))

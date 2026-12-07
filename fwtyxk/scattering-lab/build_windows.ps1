@@ -28,7 +28,8 @@ if ($guiTest.ExitCode -ne 0) { throw ('Packaged EXE Qt GUI self-test failed: ' +
 if ($LASTEXITCODE -ne 0) { throw 'sample point data creation failed' }
 New-Item -ItemType Directory -Force -Path '.\dist\ScatteringLab\examples' | Out-Null
 Copy-Item '.\examples\obstacle.py' '.\dist\ScatteringLab\examples\obstacle.py' -Force
-Copy-Item '.\examples\sample_points.mat' '.\dist\ScatteringLab\examples\sample_points.mat' -Force -ErrorAction SilentlyContinue
+Copy-Item '.\examples\sample_points.mat' '.\dist\ScatteringLab\examples\sample_points.mat' -Force
+Copy-Item '.\examples\sample_points.csv' '.\dist\ScatteringLab\examples\sample_points.csv' -Force
 Copy-Item '.\README.md' '.\dist\ScatteringLab\README.md' -Force
 Copy-Item '.\COURSE_GUIDE.md' '.\dist\ScatteringLab\COURSE_GUIDE.md' -Force
 # The teacher's submission requires *source code* as well as a runnable app.

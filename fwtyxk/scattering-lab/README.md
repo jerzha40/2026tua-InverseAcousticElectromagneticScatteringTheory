@@ -53,27 +53,26 @@ MAT 字段：`points(M,2)`, `x(M,1)`, `y(M,1)`, `u(M,1)=u_scattered`, `u_scatter
 powershell -ExecutionPolicy Bypass -File .\build_windows.ps1
 ```
 
-脚本创建虚拟环境、安装依赖、运行核心测试，然后 PyInstaller 使用 `--onedir --windowed` 构建：
+脚本创建虚拟环境、安装依赖、运行核心测试，然后 PyInstaller 使用 `--onefile --windowed` 构建：
 
 ```text
-dist\ScatteringLab\
-  ScatteringLab.exe
-  _internal\...      (NumPy / SciPy / Qt / Matplotlib 等依赖)
+dist\onefile\ScatteringLab\
+  ScatteringLab.exe       (包含 NumPy / SciPy / Qt / Matplotlib 等运行依赖)
   examples\obstacle.py
-  README.md
-  COURSE_GUIDE.md
-  source\...  (完整 Python 源码、测试及教学笔记)
+  examples\sample_points.mat
+  examples\sample_points.csv
+  source\...            (Python 源码、测试及依赖清单)
 ```
 
-**切勿只发 EXE；必须把整个 `ScatteringLab` 文件夹一起打包（其中包含 `source/` 源码）。** 请在 Windows 11 x64 上解压运行并实际验证：启动、计算、显示、读取示例 MAT、导出 MAT/PNG、自定义边界、重新启动。
+**EXE 可以单独运行，无需 `_internal/`。课程提交时应将 EXE、示例及源码一起压缩。** 新版独立输出到 `dist\onefile\ScatteringLab`，不覆盖之前的 onedir 目录。One-file 程序启动时会自动将运行依赖解包到系统临时目录，正常退出后清理，因此首次启动和每次重启可能比 onedir 慢，不保证完全不写系统盘。不要从压缩包内直接运行；建议解压到较短的路径（如 `D:\SL`）。请在 Windows x64 上实际验证启动、计算、MAT/CSV 导入、MAT/PNG 导出、自定义边界和重新启动。
 
-讲义要求 `姓名+学号+方法.rar`，可使用 WinRAR 压缩整个 `dist\ScatteringLab`；装了 WinRAR 后也可执行：
+讲义要求 `姓名+学号+方法.rar`，可使用 WinRAR 压缩整个 `dist\onefile\ScatteringLab`；装了 WinRAR 后也可执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\make_submission_windows.ps1 -StudentLabel '姓名+学号+BIE'
 ```
 
-备注：这是源代码和可重复构建脚本；ZIP 文件本身 **不含事先构建好的 Windows EXE**。课堂是否接受非 MATLAB GUI 请事先确认。
+备注：GitHub 自动生成的 Source code ZIP 不包含构建好的 EXE；应下载 Release 中另行上传的 Windows 程序压缩包。课堂是否接受非 MATLAB GUI 请事先确认。
 
 ## 4. 数学方法（为口试准备）
 

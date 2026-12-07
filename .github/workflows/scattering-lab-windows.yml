@@ -21,5 +21,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ScatteringLab-BIE-Windows-x64
-          path: fwtyxk/scattering-lab/dist/ScatteringLab/
+          path: fwtyxk/scattering-lab/dist/onefile/ScatteringLab/
           if-no-files-found: error

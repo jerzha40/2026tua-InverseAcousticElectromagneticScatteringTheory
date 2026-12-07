@@ -2,7 +2,7 @@
 param([Parameter(Mandatory=$true)][string]$StudentLabel)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$target = Join-Path $PSScriptRoot 'dist\ScatteringLab'
+$target = Join-Path $PSScriptRoot 'dist\onefile\ScatteringLab'
 if (!(Test-Path (Join-Path $target 'ScatteringLab.exe'))) {
     throw 'Build first: run build_windows.ps1'
 }
@@ -15,12 +15,12 @@ if (!$rarExe) {
 }
 if (!$rarExe) {
     Write-Warning 'WinRAR Rar.exe not found. Cannot create genuine RAR with built-in PowerShell.'
-    Write-Host 'Install WinRAR or create a RAR from the entire dist\ScatteringLab folder manually.'
+    Write-Host 'Install WinRAR or create a RAR from the entire dist\onefile\ScatteringLab folder manually.'
     exit 2
 }
 $out = Join-Path $PSScriptRoot ($name + '.rar')
 if (Test-Path $out) { Remove-Item $out -Force }
-Push-Location '.\dist'
+Push-Location '.\dist\onefile'
 try {
     & $rarExe a -r $out 'ScatteringLab'
     if ($LASTEXITCODE -ne 0) { throw 'RAR compression failed' }

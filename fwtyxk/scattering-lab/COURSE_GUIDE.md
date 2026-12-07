@@ -17,7 +17,7 @@
 | MAT 导出包含复数波场 | `dataio.save_results` | SciPy loadmat 检查 `u_scattered`, `u_total` |
 | 保存图像 | `export_png()` | 切换显示物理量后保存 PNG |
 | 参数子窗口与确定/取消 | `SettingsDialog` | 取消不改变主窗口的 amplitude/phase/eta |
-| 从软件到老师电脑运行 | `build_windows.ps1` | 在 Windows 构建并验证整个 dist/ScatteringLab 文件夹 |
+| 从软件到老师电脑运行 | `build_windows.ps1` | 在 Windows 构建并验证整个 dist/onefile/ScatteringLab 文件夹 |
 
 **接口不同处**：老师示例的 `Obsurface.m` 是 MATLAB 函数，本项目的 Python 版使用 `boundary(t) -> (x,y)`，对应源码在 `examples/obstacle.py`。不要直接尝试运行 `.m` 文件。用户自己选择的 Python 函数会执行代码，必须只选择可信文件。
 

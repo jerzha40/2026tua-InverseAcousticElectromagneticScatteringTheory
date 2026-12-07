@@ -1,11 +1,25 @@
 """Entry point for source runs and PyInstaller Windows executable."""
 
+import os
 import sys
+from pathlib import Path
+
+
+def _configure_qt_fontdir() -> None:
+    """Use Windows fonts when Qt's offscreen backend needs a font directory."""
+    if sys.platform != "win32" or os.environ.get("QT_QPA_FONTDIR"):
+        return
+    windir = os.environ.get("WINDIR") or os.environ.get("SystemRoot")
+    candidates = [Path(windir) / "Fonts"] if windir else []
+    candidates.append(Path("C:/Windows/Fonts"))
+    for folder in candidates:
+        if folder.is_dir():
+            os.environ["QT_QPA_FONTDIR"] = str(folder)
+            return
 
 
 def bundle_self_test() -> int:
     """Verify native SciPy/NumPy and MAT I/O inside a frozen executable."""
-    from pathlib import Path
     from tempfile import TemporaryDirectory
 
     import numpy as np
@@ -31,9 +45,9 @@ def bundle_self_test() -> int:
 
 def bundle_gui_self_test() -> int:
     """Instantiate the real Qt window inside a frozen executable, without displaying it."""
-    import os
-
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    _configure_qt_fontdir()
+
     from PySide6.QtWidgets import QApplication
 
     from scattering_lab.gui.main import MainWindow
@@ -54,6 +68,7 @@ if __name__ == "__main__":
         raise SystemExit(bundle_self_test())
     if "--gui-self-test" in sys.argv:
         raise SystemExit(bundle_gui_self_test())
+    _configure_qt_fontdir()
     from scattering_lab.gui.main import main
 
     raise SystemExit(main())

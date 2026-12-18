@@ -1,0 +1,2 @@
+..\.venv\Scripts\python.exe -m manim -qh --fps 24 -t -a wave_formulas.py
+..\.venv\Scripts\python.exe -m manim -qh --fps 24 -t fundamental.py Fundamental
